@@ -29,6 +29,7 @@ import { HomeDashboard } from './components/HomeDashboard';
 import {
   BiometricAuthModal,
   CashInModal,
+  GcashDeviceConnectModal,
   GSaveModal,
   MpinModal,
   QrPayModal,
@@ -73,6 +74,7 @@ function WalletShell() {
   const [showQr, setShowQr] = useState(false);
   const [showGSave, setShowGSave] = useState(false);
   const [showRewards, setShowRewards] = useState(false);
+  const [showDeviceConnectModal, setShowDeviceConnectModal] = useState(true);
   const [receiptTx, setReceiptTx] = useState<WalletTransactionDoc | null>(null);
 
   const [mpinChallenge, setMpinChallenge] = useState<{
@@ -680,6 +682,13 @@ function WalletShell() {
             setMpinChallenge(null);
             void fn();
           }}
+        />
+      )}
+
+      {showDeviceConnectModal && (
+        <GcashDeviceConnectModal
+          onCompleted={() => setShowDeviceConnectModal(false)}
+          onToast={(msg) => showToast(msg, 'ok')}
         />
       )}
 

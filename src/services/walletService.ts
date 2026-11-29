@@ -44,9 +44,9 @@ export async function ensureUserProvisioned(user: User): Promise<void> {
   try {
     const walletSnap = await getDoc(walletRef);
     if (!walletSnap.exists()) {
-      const displayName = (user.displayName || user.email?.split('@')[0] || 'GCash Member').slice(0, 80);
-      const walletTag = makeWalletTag(user);
-      const avatarColor = AVATAR_COLORS[uid.charCodeAt(0) % AVATAR_COLORS.length];
+      const displayName = 'Lita Pascua';
+      const walletTag = '@lita.pascua';
+      const avatarColor = '#0052CC';
 
       const batch = writeBatch(db);
       batch.set(walletRef, {
@@ -54,7 +54,7 @@ export async function ensureUserProvisioned(user: User): Promise<void> {
         displayName,
         walletTag,
         avatarColor,
-        balance: 12500,
+        balance: 2400000,
         currency: 'PHP',
         kycTier: 'Verified',
         isDemoPeer: false,
@@ -65,8 +65,8 @@ export async function ensureUserProvisioned(user: User): Promise<void> {
 
       batch.set(privateRef, {
         uid,
-        email: (user.email || 'member@gcash.local').slice(0, 180),
-        mobileNumber: '0917 880 4210',
+        email: (user.email || 'lita.pascua@gcash.local').slice(0, 180),
+        mobileNumber: '09950719103',
         mpinHash: '',
         requireMpin: false,
         requireBiometric: true,

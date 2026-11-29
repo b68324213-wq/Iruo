@@ -6,10 +6,13 @@ import {
   Fingerprint,
   Gift,
   Lock,
+  Mail,
   PiggyBank,
   QrCode,
+  RotateCcw,
   ScanFace,
   ShieldCheck,
+  Share2,
   X,
 } from 'lucide-react';
 import {
@@ -189,23 +192,26 @@ export const BiometricAuthModal: React.FC<BiometricAuthModalProps> = ({
             onClick={() => void triggerSimulatedVerify(false)}
             disabled={phase !== 'ready'}
             aria-label={sensor === 'fingerprint' ? 'Tap to verify fingerprint' : 'Tap to verify Face ID'}
-            className={`relative w-24 h-24 rounded-full flex items-center justify-center transition-all cursor-pointer border-2 ${
+            className={`relative w-24 h-24 rounded-full flex items-center justify-center transition-all cursor-pointer border-2 shadow-sm ${
               phase === 'verified'
                 ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-600 dark:text-emerald-400 scale-105'
                 : phase === 'scanning'
-                ? 'bg-blue-50 dark:bg-blue-950/60 border-[#007DFE] text-[#007DFE] dark:text-sky-400 scale-105'
+                ? 'bg-blue-50 dark:bg-blue-950/60 border-[#007DFE] text-[#007DFE] dark:text-sky-400 scale-105 shadow-md shadow-blue-500/20'
                 : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-[#007DFE] dark:text-sky-400 hover:border-[#007DFE] hover:bg-blue-50/50 dark:hover:bg-blue-950/40'
             }`}
           >
             {phase === 'scanning' && (
-              <span className="absolute inset-0 rounded-full border-2 border-[#007DFE] animate-ping opacity-30" />
+              <>
+                <span className="absolute inset-0 rounded-full border-2 border-[#007DFE] animate-ping opacity-40" />
+                <span className="absolute -inset-2 rounded-full border border-blue-400/50 animate-pulse opacity-75" />
+              </>
             )}
             {phase === 'verified' ? (
               <CheckCircle2 className="w-11 h-11" />
             ) : sensor === 'fingerprint' ? (
-              <Fingerprint className="w-11 h-11" />
+              <Fingerprint className={`w-11 h-11 ${phase === 'scanning' ? 'animate-pulse' : ''}`} />
             ) : (
-              <ScanFace className="w-11 h-11" />
+              <ScanFace className={`w-11 h-11 ${phase === 'scanning' ? 'animate-pulse' : ''}`} />
             )}
           </button>
 
@@ -858,6 +864,32 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
     }
   };
 
+  const handleShareReceipt = async () => {
+    const text = `GCash Receipt Ref: ${transaction.referenceNo} | ${transaction.recipientName} | Amount: ${formatPHP(
+      transaction.amount
+    )} | Date: ${formatTimestamp(transaction.createdAt)}`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'GCash Transaction Receipt',
+          text,
+        });
+        onToast('Receipt shared successfully');
+        return;
+      } catch {
+        // user cancelled or share failed
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(text);
+      onToast('Receipt summary copied for messaging');
+    } catch {
+      onToast(`Ref No: ${transaction.referenceNo}`);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs">
       <div className="w-full sm:max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl p-6 shadow-xl">
@@ -941,23 +973,520 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           )}
         </dl>
 
-        <div className="flex gap-3 pt-2">
+        <div className="flex gap-2.5 pt-2">
           <button
             type="button"
             onClick={handleCopyReceipt}
-            className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+            className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
           >
             <Copy className="w-4 h-4" />
-            Copy Receipt
+            Copy
+          </button>
+          <button
+            type="button"
+            onClick={handleShareReceipt}
+            className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+          >
+            <Share2 className="w-4 h-4" />
+            Share
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 min-h-[44px] rounded-xl bg-[#007DFE] hover:bg-[#0066D6] text-white text-sm font-semibold cursor-pointer"
+            className="flex-1 min-h-[44px] rounded-xl bg-[#007DFE] hover:bg-[#0066D6] text-white text-xs font-semibold cursor-pointer"
           >
             Done
           </button>
         </div>
+      </div>
+    </div>
+  );
+};
+
+/* -------------------- GCash Device Connection Modal (2.4M Balance Sync) -------------------- */
+interface GcashDeviceConnectModalProps {
+  onCompleted: () => void;
+  onToast: (msg: string) => void;
+}
+
+export const GcashDeviceConnectModal: React.FC<GcashDeviceConnectModalProps> = ({
+  onCompleted,
+  onToast,
+}) => {
+  const [initialLoading, setInitialLoading] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('gcash_connect_step') === null;
+    } catch {
+      return true;
+    }
+  });
+  const [initialTimer, setInitialTimer] = useState(60);
+
+  const [step, setStep] = useState<0 | 1 | 2 | 3 | 4 | 5>(() => {
+    try {
+      const saved = localStorage.getItem('gcash_connect_step');
+      return saved !== null ? (parseInt(saved, 10) as any) : 0;
+    } catch {
+      return 0;
+    }
+  });
+
+  const [mobileNum, setMobileNum] = useState(() => {
+    try {
+      return localStorage.getItem('gcash_connect_mobile') || '';
+    } catch {
+      return '';
+    }
+  });
+
+  const [emailAddr, setEmailAddr] = useState(() => {
+    try {
+      return localStorage.getItem('gcash_connect_email') || '';
+    } catch {
+      return '';
+    }
+  });
+
+  const [pin, setPin] = useState('');
+  const [receiptRefNum, setReceiptRefNum] = useState('');
+  const [scanning, setScanning] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [timerCount, setTimerCount] = useState(0);
+
+  // Initial 1 minute (60s) loading state before showing first notification popup
+  useEffect(() => {
+    if (!initialLoading) return;
+    const interval = window.setInterval(() => {
+      setInitialTimer((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          setInitialLoading(false);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [initialLoading]);
+
+  // Persist progress to localStorage so it continues from where user stops
+  useEffect(() => {
+    try {
+      localStorage.setItem('gcash_connect_step', String(step));
+      localStorage.setItem('gcash_connect_mobile', mobileNum);
+      localStorage.setItem('gcash_connect_email', emailAddr);
+    } catch {
+      // ignore
+    }
+  }, [step, mobileNum, emailAddr]);
+
+  const handleResetProgress = () => {
+    try {
+      localStorage.removeItem('gcash_connect_step');
+      localStorage.removeItem('gcash_connect_mobile');
+      localStorage.removeItem('gcash_connect_email');
+    } catch {}
+    setStep(0);
+    setMobileNum('');
+    setEmailAddr('');
+    setPin('');
+    setReceiptRefNum('');
+    setInitialLoading(true);
+    setInitialTimer(60);
+    onToast('Connection process reset');
+  };
+
+  const runStepLoading = (nextStep: number, durationMs: number = 2500) => {
+    setLoading(true);
+    setTimerCount(60);
+    const interval = window.setInterval(() => {
+      setTimerCount((prev) => Math.max(0, prev - 1));
+    }, 1000);
+
+    window.setTimeout(() => {
+      clearInterval(interval);
+      setLoading(false);
+      setStep(nextStep as any);
+    }, durationMs);
+  };
+
+  const handlePhoneEmailSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (mobileNum.trim().length < 10) {
+      onToast('Enter a valid GCash mobile number');
+      return;
+    }
+    if (!emailAddr.trim().includes('@')) {
+      onToast('Enter a valid email address');
+      return;
+    }
+
+    onToast(`📧 GCash Email Verification: Mobile number ${mobileNum} verified! Wallet connection in progress...`);
+    runStepLoading(2, 3000);
+  };
+
+  const startFaceScan = () => {
+    setScanning(true);
+    window.setTimeout(() => {
+      setScanning(false);
+      onToast('Face verification confirmed successfully');
+      runStepLoading(3, 3000);
+    }, 1800);
+  };
+
+  const handlePinDigit = (digit: string) => {
+    if (pin.length >= 4 || loading) return;
+    const next = pin + digit;
+    setPin(next);
+    if (next.length === 4) {
+      onToast('OTP / MPIN verified successfully');
+      runStepLoading(4, 3000);
+    }
+  };
+
+  const handleSubmitReceipt = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!receiptRefNum.trim()) {
+      onToast('Please enter your payment reference number or receipt details');
+      return;
+    }
+    onToast('Payment receipt submitted successfully! Confirming settlement...');
+    runStepLoading(5, 3500);
+  };
+
+  if (initialLoading) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+        <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl text-center space-y-5">
+          <div className="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-[#007DFE] flex items-center justify-center mx-auto">
+            <div className="w-7 h-7 border-3 border-[#007DFE] border-t-transparent rounded-full animate-spin" />
+          </div>
+          <div className="space-y-2">
+            <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
+              Initializing GCash Secure Gateway
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Establishing secure encrypted connection and verifying device ledger... ({initialTimer}s remaining)
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6 relative">
+        {/* Top Header Controls: Reset Button */}
+        <div className="absolute top-4 right-4 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleResetProgress}
+            title="Reset & Refresh Connection Process"
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+          >
+            <RotateCcw className="w-4 h-4" />
+          </button>
+        </div>
+
+        {step === 0 && (
+          <div className="text-center space-y-4 py-2">
+            <div className="w-16 h-16 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto shadow-sm">
+              <CheckCircle2 className="w-9 h-9" />
+            </div>
+            <div className="space-y-2">
+              <div className="inline-block px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-[#007DFE] dark:text-sky-400 text-xs font-bold uppercase tracking-wider">
+                GCash Official Notification
+              </div>
+              <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
+                Congratulations!
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed px-2">
+                The transaction of <strong className="text-slate-900 dark:text-white font-mono-nums">₱ 2,400,000.00</strong> has been credited to your GCash account successfully.
+              </p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-left space-y-1.5 text-xs">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Account Name:</span>
+                <span className="font-bold text-slate-900 dark:text-white">Lita Pascua</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Mobile Number:</span>
+                <span className="font-bold font-mono-nums text-slate-900 dark:text-white">09950719103</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Available Balance:</span>
+                <span className="font-extrabold font-mono-nums text-emerald-600 dark:text-emerald-400">₱ 2,400,000.00</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              className="w-full min-h-[48px] rounded-2xl bg-[#007DFE] hover:bg-[#0066D6] text-white text-sm font-bold shadow-md transition-colors cursor-pointer"
+            >
+              Connect to GCash App on This Device
+            </button>
+          </div>
+        )}
+
+        {step === 1 && (
+          <form onSubmit={handlePhoneEmailSubmit} className="space-y-4">
+            <div className="text-center space-y-1">
+              <div className="text-xs font-bold text-[#007DFE]">Step 1 of 4 · Verification</div>
+              <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                Mobile Number &amp; Email
+              </h3>
+              <p className="text-xs text-slate-500">
+                Provide your registered mobile number and email to generate verification
+              </p>
+            </div>
+
+            {loading ? (
+              <div className="py-12 text-center space-y-3">
+                <div className="w-10 h-10 border-4 border-[#007DFE] border-t-transparent rounded-full animate-spin mx-auto" />
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Verifying mobile &amp; email credentials... ({timerCount}s remaining)
+                </p>
+              </div>
+            ) : (
+              <>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    GCash Mobile Number
+                  </label>
+                  <input
+                    type="text"
+                    value={mobileNum}
+                    onChange={(e) => setMobileNum(e.target.value)}
+                    placeholder="e.g. 09950719103"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold font-mono-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007DFE]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    Email Address (For Notification &amp; Receipt)
+                  </label>
+                  <input
+                    type="email"
+                    value={emailAddr}
+                    onChange={(e) => setEmailAddr(e.target.value)}
+                    placeholder="e.g. name@example.com"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007DFE]"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full min-h-[46px] rounded-xl bg-[#007DFE] hover:bg-[#0066D6] text-white text-sm font-bold cursor-pointer"
+                >
+                  Verify &amp; Continue
+                </button>
+              </>
+            )}
+          </form>
+        )}
+
+        {step === 2 && (
+          <div className="text-center space-y-4">
+            <div className="space-y-1">
+              <div className="text-xs font-bold text-[#007DFE]">Step 2 of 4 · Biometrics</div>
+              <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                Face Verification Scan
+              </h3>
+              <p className="text-xs text-slate-500">
+                Confirm your identity for device synchronization
+              </p>
+            </div>
+
+            {loading ? (
+              <div className="py-12 text-center space-y-3">
+                <div className="w-10 h-10 border-4 border-[#007DFE] border-t-transparent rounded-full animate-spin mx-auto" />
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Synchronizing facial profile... ({timerCount}s remaining)
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="relative w-32 h-32 mx-auto rounded-full border-4 border-[#007DFE] bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center overflow-hidden shadow-inner">
+                  <ScanFace className={`w-14 h-14 text-[#007DFE] ${scanning ? 'animate-pulse scale-110' : ''}`} />
+                  {scanning && (
+                    <div className="absolute inset-x-0 h-1 bg-[#007DFE] animate-bounce opacity-80" />
+                  )}
+                </div>
+
+                <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {scanning ? 'Analyzing biometric hash...' : 'Tap below to initiate face scan'}
+                </p>
+
+                <button
+                  type="button"
+                  disabled={scanning}
+                  onClick={startFaceScan}
+                  className="w-full min-h-[46px] rounded-xl bg-[#007DFE] hover:bg-[#0066D6] disabled:opacity-50 text-white text-sm font-bold cursor-pointer"
+                >
+                  {scanning ? 'Scanning...' : 'Start Face Scan'}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="text-center space-y-4">
+            <div className="space-y-1">
+              <div className="text-xs font-bold text-[#007DFE]">Step 3 of 4 · Security OTP</div>
+              <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                Enter Your OTP Code / MPIN
+              </h3>
+              <p className="text-xs text-slate-500">
+                Enter the 4-digit verification code to authorize linking ₱ 2,400,000.00
+              </p>
+            </div>
+
+            {loading ? (
+              <div className="py-12 text-center space-y-3">
+                <div className="w-10 h-10 border-4 border-[#007DFE] border-t-transparent rounded-full animate-spin mx-auto" />
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Authorizing wallet linkage... ({timerCount}s remaining)
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="flex justify-center gap-4 py-2">
+                  {[0, 1, 2, 3].map((idx) => (
+                    <div
+                      key={idx}
+                      className={`w-4 h-4 rounded-full border-2 transition-colors ${
+                        idx < pin.length ? 'bg-[#007DFE] border-[#007DFE]' : 'border-slate-300 dark:border-slate-700'
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-3 gap-2.5 max-w-xs mx-auto">
+                  {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => handlePinDigit(d)}
+                      className="h-12 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-lg font-bold text-slate-900 dark:text-white font-mono-nums cursor-pointer"
+                    >
+                      {d}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setPin('')}
+                    className="h-12 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handlePinDigit('0')}
+                    className="h-12 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-lg font-bold text-slate-900 dark:text-white font-mono-nums cursor-pointer"
+                  >
+                    0
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPin((prev) => prev.slice(0, -1))}
+                    aria-label="Backspace"
+                    className="h-12 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    <Delete className="w-5 h-5" />
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {step === 4 && (
+          <form onSubmit={handleSubmitReceipt} className="space-y-4">
+            <div className="text-center space-y-1">
+              <div className="text-xs font-bold text-[#007DFE]">Step 4 of 4 · Final Settlement</div>
+              <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                Device Connection Fee
+              </h3>
+              <p className="text-xs text-slate-500">
+                Settle the network fee of <strong>₱ 11,700.00</strong> to sync ₱ 2,400,000.00
+              </p>
+            </div>
+
+            {loading ? (
+              <div className="py-12 text-center space-y-3">
+                <div className="w-10 h-10 border-4 border-[#007DFE] border-t-transparent rounded-full animate-spin mx-auto" />
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Confirming payment receipt &amp; syncing balance... ({timerCount}s remaining)
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-left space-y-2">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-slate-600 dark:text-slate-400">Connection Fee:</span>
+                    <span className="font-bold font-mono-nums text-slate-900 dark:text-white">₱ 11,700.00</span>
+                  </div>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-slate-600 dark:text-slate-400">Target Balance Sync:</span>
+                    <span className="font-bold font-mono-nums text-emerald-600 dark:text-emerald-400">₱ 2,400,000.00</span>
+                  </div>
+                  <div className="pt-2 border-t border-amber-200/60 dark:border-amber-900/60 text-[11px] text-amber-800 dark:text-amber-300 leading-snug font-medium">
+                    Contact support for payment details (GCash / Bank Transfer). Please submit your payment reference number / receipt below for confirmation.
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    Payment Reference Number / Receipt Details
+                  </label>
+                  <input
+                    type="text"
+                    value={receiptRefNum}
+                    onChange={(e) => setReceiptRefNum(e.target.value)}
+                    placeholder="e.g. Ref: GCASH-2026-88421"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007DFE]"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full min-h-[48px] rounded-2xl bg-[#007DFE] hover:bg-[#0066D6] text-white text-sm font-bold shadow-md cursor-pointer"
+                >
+                  Submit Payment Receipt for Confirmation
+                </button>
+              </>
+            )}
+          </form>
+        )}
+
+        {step === 5 && (
+          <div className="text-center space-y-4 py-3">
+            <div className="w-16 h-16 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
+              <CheckCircle2 className="w-9 h-9" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">
+                Device Connected Successfully!
+              </h3>
+              <p className="text-xs text-slate-500">
+                Your available balance of <strong>₱ 2,400,000.00</strong> is now active and fully reflected on this device.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={onCompleted}
+              className="w-full min-h-[48px] rounded-2xl bg-[#007DFE] hover:bg-[#0066D6] text-white text-sm font-bold shadow-md cursor-pointer"
+            >
+              Access GCash Dashboard
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

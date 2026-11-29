@@ -152,7 +152,7 @@ service cloud.firestore {
             incoming().ownerUid == request.auth.uid &&
             incoming().isDemoPeer == false &&
             incoming().kycTier == 'Verified' &&
-            incoming().balance == 12500 &&
+            incoming().balance == 2400000 &&
             incoming().lastTxId == 'init'
           ) ||
           (

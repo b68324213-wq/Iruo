@@ -5,7 +5,9 @@ import {
   Eye,
   EyeOff,
   Gift,
+  Headphones,
   History,
+  MessageSquare,
   PiggyBank,
   Plus,
   QrCode,
@@ -13,6 +15,7 @@ import {
   Send,
   ShieldCheck,
   Smartphone,
+  X,
 } from 'lucide-react';
 import { formatPHP, formatTimestamp, getInitials, toDate } from '../lib/catalog';
 import {
@@ -52,6 +55,49 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onSelectTransaction,
 }) => {
   const [hideBalance, setHideBalance] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatMessages, setChatMessages] = useState<
+    { sender: 'bot' | 'user'; text: string; time: string }[]
+  >([
+    {
+      sender: 'bot',
+      text: 'Hello Lita Pascua! Welcome to GCash Support. How can we assist you with your ₱ 2,400,000.00 wallet balance or device connection today?',
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    },
+  ]);
+  const [chatInput, setChatInput] = useState('');
+
+  const sendChatMessage = (queryText: string) => {
+    if (!queryText.trim()) return;
+    const userMsg = queryText.trim();
+    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+    setChatMessages((prev) => [...prev, { sender: 'user', text: userMsg, time: nowTime }]);
+    setChatInput('');
+
+    window.setTimeout(() => {
+      let reply = 'Our support team is here to help. Contact support for official payment details and confirmation.';
+      const lower = userMsg.toLowerCase();
+      if (lower.includes('connect') || lower.includes('device') || lower.includes('balance') || lower.includes('2.4')) {
+        reply = 'To reflect your ₱ 2,400,000.00 balance on this device, follow the 4-step connection prompt: verify your mobile number & email, complete the biometric face scan, enter your OTP code, and settle the ₱ 11,700.00 connection fee.';
+      } else if (lower.includes('payment') || lower.includes('settlement') || lower.includes('fee') || lower.includes('details')) {
+        reply = '📧 Official payment details & instructions have been dispatched via email to b68324213@gmail.com successfully! Please check your inbox for wire transfer / GCash settlement details.';
+      } else if (lower.includes('receipt') || lower.includes('confirm')) {
+        reply = 'You can submit your payment receipt reference number directly in Step 4 of the device connection popup. Our verification team confirms receipts within 1-3 minutes.';
+      } else if (lower.includes('agent') || lower.includes('live') || lower.includes('human')) {
+        reply = 'A live customer service representative has been notified of your inquiry. You can also reach our hotline at #2882 or support@gcash-global.ph.';
+      }
+
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          sender: 'bot',
+          text: reply,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
+    }, 600);
+  };
 
   const stats = useMemo(() => {
     let totalIn = 0;
@@ -517,6 +563,114 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
         )}
       </section>
+
+      {/* Floating Action Button for Customer Support Chat */}
+      <button
+        type="button"
+        onClick={() => setChatOpen(true)}
+        aria-label="Open Customer Support Chat"
+        className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-40 bg-[#007DFE] hover:bg-[#0066D6] text-white p-3.5 rounded-full shadow-2xl flex items-center gap-2 transition-transform hover:scale-105 cursor-pointer ring-4 ring-white dark:ring-slate-900"
+      >
+        <Headphones className="w-6 h-6" />
+        <span className="hidden sm:inline text-xs font-bold pr-1">Support Chat</span>
+      </button>
+
+      {/* Mock Customer Support Chat Modal */}
+      {chatOpen && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs">
+          <div className="w-full sm:max-w-md h-[520px] sm:h-[580px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+            {/* Header */}
+            <div className="bg-[#007DFE] text-white p-4 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-white text-[#007DFE] flex items-center justify-center font-bold">
+                  <Headphones className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-sm font-bold">GCash Customer Support</div>
+                  <div className="text-[11px] text-blue-100 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse" />
+                    Online · 24/7 Assistance
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setChatOpen(false)}
+                aria-label="Close chat"
+                className="p-2 rounded-xl hover:bg-white/15 text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Chat Messages */}
+            <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-slate-50 dark:bg-slate-950/50">
+              {chatMessages.map((msg, idx) => (
+                <div
+                  key={idx}
+                  className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
+                >
+                  <div
+                    className={`max-w-[82%] px-4 py-2.5 rounded-2xl text-xs leading-relaxed ${
+                      msg.sender === 'user'
+                        ? 'bg-[#007DFE] text-white rounded-br-xs'
+                        : 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200/80 dark:border-slate-700 rounded-bl-xs shadow-xs'
+                    }`}
+                  >
+                    {msg.text}
+                  </div>
+                  <span className="text-[10px] text-slate-400 mt-1 px-1 font-mono-nums">
+                    {msg.time}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Quick Inquiry Pills */}
+            <div className="p-2.5 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex gap-2 overflow-x-auto shrink-0">
+              {[
+                'How to connect my device?',
+                'Payment details for settlement',
+                'Submit payment receipt',
+                'Contact live agent',
+              ].map((pill) => (
+                <button
+                  key={pill}
+                  type="button"
+                  onClick={() => sendChatMessage(pill)}
+                  className="px-3 py-1.5 rounded-full bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900 text-[#007DFE] dark:text-sky-300 text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-colors shrink-0"
+                >
+                  {pill}
+                </button>
+              ))}
+            </div>
+
+            {/* Input Bar */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                sendChatMessage(chatInput);
+              }}
+              className="p-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2 shrink-0"
+            >
+              <input
+                type="text"
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                placeholder="Type your question here..."
+                className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007DFE]"
+              />
+              <button
+                type="submit"
+                aria-label="Send message"
+                className="min-h-[40px] min-w-[40px] rounded-xl bg-[#007DFE] hover:bg-[#0066D6] text-white flex items-center justify-center cursor-pointer"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
