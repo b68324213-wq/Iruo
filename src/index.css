@@ -33,7 +33,6 @@
   .tabular-nums { font-variant-numeric: tabular-nums; }
 }
 
-/* The existing mobile tab bar respects notches/home indicators without shrinking its targets. */
 @media (max-width: 767px) {
   button { min-height: max(44px, 2.75rem); }
   nav[aria-label="Mobile navigation"] {
@@ -41,8 +40,13 @@
     height: calc(3.5rem + env(safe-area-inset-bottom, 0px));
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
-  main { scroll-margin-top: 3.5rem; }
-  input, select, textarea { font-size: 16px; }
+  main { min-width: 0; scroll-margin-top: 3.5rem; }
+  main section, main article, main form { min-width: 0; }
+  main input, main select, main textarea { max-width: 100%; font-size: 16px; }
+  main table { width: 100%; }
+  main :where(.overflow-x-auto) { max-width: 100%; overscroll-behavior-inline: contain; }
+  main :where(img, svg) { max-width: 100%; }
+  main :where([class*="grid"]) { min-width: 0; }
 }
 
 @supports not (overflow: clip) {
