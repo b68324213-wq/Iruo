@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumo Demo Wallet — Mock App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4efe6; --card:#ffffff; --ink:#14342f; --muted:#5f716b; --line:#e7dfd2;
+    --teal:#0e5e54; --teal2:#14806f; --teal-soft:#dceee9;
+    --coral:#d9614d; --coral-soft:#fbe3dd;
+    --amber:#b97f1c; --amber-soft:#f8ecd0;
+    --sky:#3577b8; --sky-soft:#ddebf8;
+    --violet:#6f5cb8; --violet-soft:#e7e2f6;
+    --mint-soft:#dcefdf; --mint:#2f7d46;
+    --shadow:0 10px 28px rgba(20,52,47,.10);
+    --shadow-soft:0 4px 14px rgba(20,52,47,.07);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#e9e2d6;color:var(--ink);font-family:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-text-size-adjust:100%}
+  body{min-height:100vh;padding:22px 14px}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input,select{font-family:inherit;font-size:15px;color:var(--ink)}
+  .hidden{display:none !important}
+
+  /* ---------- Phone column ---------- */
+  #phoneWrap{max-width:410px;margin:0 auto;background:var(--bg);border-radius:28px;box-shadow:var(--shadow);overflow:hidden;position:relative}
+  #demoNotice{background:var(--amber-soft);color:#6d4c12;font-size:11.5px;font-weight:700;letter-spacing:.02em;padding:8px 16px;display:flex;gap:8px;align-items:center}
+  #demoNotice .dot{width:7px;height:7px;border-radius:50%;background:var(--amber);flex:0 0 auto}
+  #view{padding:14px 16px 18px}
+  .card{background:var(--card);border-radius:18px;box-shadow:var(--shadow-soft)}
+
+  /* ---------- Header ---------- */
+  .hdr{display:flex;align-items:center;gap:12px;padding:6px 2px 14px}
+  .avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:#fff;flex:0 0 auto}
+  .hdr-txt{min-width:0;flex:1}
+  .hdr-txt .hi{font-size:17px;font-weight:800;line-height:1.25}
+  .hdr-txt .sub{font-size:12px;color:var(--muted);font-weight:600;margin-top:2px}
+  .iconbtn{width:40px;height:40px;border-radius:50%;background:var(--card);box-shadow:var(--shadow-soft);display:flex;align-items:center;justify-content:center;position:relative;flex:0 0 auto}
+  .iconbtn .ndot{position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--coral);border:2px solid var(--card)}
+
+  /* ---------- Segmented tabs ---------- */
+  .seg{display:flex;background:#ece5d8;border-radius:14px;padding:4px;margin-bottom:14px}
+  .seg button{flex:1;padding:8px 0;border-radius:11px;font-size:13px;font-weight:700;color:var(--muted)}
+  .seg button.on{background:var(--teal);color:#fff}
+
+  /* ---------- Balance card ---------- */
+  .bal{background:linear-gradient(155deg,var(--teal) 0%,var(--teal2) 100%);border-radius:20px;padding:18px 18px 16px;color:#f2faf7;box-shadow:var(--shadow);margin-bottom:16px}
+  .bal-top{display:flex;justify-content:space-between;align-items:center}
+  .bal-label{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+  .bal-eye{color:#f2faf7;opacity:.9}
+  .bal-amt{font-size:30px;font-weight:900;letter-spacing:-.02em;margin:8px 0 2px}
+  .bal-sub{font-size:12px;opacity:.8;font-weight:600}
+  .bal-actions{display:flex;align-items:center;gap:10px;margin-top:14px}
+  .pill{border:1.5px solid rgba(255,255,255,.65);color:#fff;font-weight:800;font-size:13.5px;padding:9px 16px;border-radius:999px}
+  .bal-link{font-size:12px;opacity:.82;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+  /* ---------- Action grid ---------- */
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .tile{display:flex;flex-direction:column;align-items:center;gap:7px}
+  .tile .ico{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+  .tile .lbl{font-size:11.5px;font-weight:700;color:var(--ink);text-align:center;line-height:1.2}
+  .t-sky{background:var(--sky-soft);color:var(--sky)} .t-coral{background:var(--coral-soft);color:var(--coral)}
+  .t-amber{background:var(--amber-soft);color:var(--amber)} .t-violet{background:var(--violet-soft);color:var(--violet)}
+  .t-mint{background:var(--mint-soft);color:var(--mint)} .t-cream{background:#efe7d7;color:#8a6a2f}
+
+  /* ---------- Promo banner ---------- */
+  .promo{display:flex;align-items:center;gap:14px;background:linear-gradient(105deg,#e7e2f6 0%,#ddebf8 100%);border-radius:18px;padding:16px;margin-bottom:18px}
+  .promo .ptxt{flex:1;min-width:0}
+  .promo .ptag{font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--coral)}
+  .promo .ptitle{font-size:15px;font-weight:800;margin:5px 0 3px;line-height:1.3}
+  .promo .pdesc{font-size:12px;color:var(--muted);font-weight:600}
+  .promo .pcta{background:var(--teal);color:#fff;font-weight:800;font-size:12.5px;padding:9px 14px;border-radius:999px;white-space:nowrap}
+  .promo .pbadge{width:46px;height:46px;border-radius:50%;background:var(--coral-soft);color:var(--coral);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+
+  /* ---------- Section headers & list ---------- */
+  .sec-h{display:flex;justify-content:space-between;align-items:baseline;margin:4px 2px 10px}
+  .sec-h h3{font-size:15px;font-weight:800}
+  .sec-h a{font-size:12.5px;font-weight:700;color:var(--teal);cursor:pointer}
+  .txn{display:flex;align-items:center;gap:12px;padding:11px 12px;background:var(--card);border-radius:14px;margin-bottom:8px;box-shadow:var(--shadow-soft)}
+  .txn .ticon{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .txn .tmain{flex:1;min-width:0}
+  .txn .ttitle{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .txn .tmeta{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:1px}
+  .txn .tamt{font-size:13.5px;font-weight:800;white-space:nowrap}
+  .tamt.in{color:var(--mint)} .tamt.out{color:var(--ink)}
+
+  /* ---------- Sub pages ---------- */
+  .sub-h{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .back{width:38px;height:38px;border-radius:50%;background:var(--card);box-shadow:var(--shadow-soft);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .sub-h h2{font-size:18px;font-weight:800}
+  .field{background:var(--card);border-radius:14px;padding:13px 14px;box-shadow:var(--shadow-soft);margin-bottom:12px}
+  .field label{display:block;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:7px}
+  .field input,.field select{width:100%;border:none;outline:none;background:transparent;font-size:16px;font-weight:700}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chips button{background:var(--teal-soft);color:var(--teal);font-weight:800;font-size:12.5px;padding:7px 13px;border-radius:999px}
+  .primary{width:100%;background:var(--teal);color:#fff;font-weight:800;font-size:15px;padding:14px;border-radius:16px;margin-top:6px}
+  .primary:disabled{opacity:.45;cursor:not-allowed}
+  .contact{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:9px;box-shadow:var(--shadow-soft);border:2px solid transparent;width:100%;text-align:left}
+  .contact.sel{border-color:var(--teal)}
+  .contact .meta{flex:1}
+  .contact .nm{font-weight:800;font-size:14px}
+  .contact .hd{font-size:12px;color:var(--muted);font-weight:600}
+  .contact .bal-mini{font-size:12px;font-weight:700;color:var(--muted)}
+  .bill{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:9px;box-shadow:var(--shadow-soft);width:100%;text-align:left}
+  .bill .bic{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .bill .bnm{font-weight:800;font-size:14px}
+  .bill .bcat{font-size:12px;color:var(--muted);font-weight:600}
+  .summary{display:flex;gap:10px;margin-bottom:14px}
+  .summary .scard{flex:1;background:var(--card);border-radius:14px;padding:12px;box-shadow:var(--shadow-soft)}
+  .summary .sl{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .summary .sv{font-size:16px;font-weight:900;margin-top:4px}
+
+  /* ---------- Tab bar ---------- */
+  #tabbar{display:flex;background:var(--card);border-top:1px solid var(--line);padding:8px 10px calc(10px + env(safe-area-inset-bottom));position:sticky;bottom:0}
+  #tabbar .tb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;color:var(--muted)}
+  #tabbar .tb .tl{font-size:10.5px;font-weight:700}
+  #tabbar .tb.on{color:var(--teal)}
+  #tabbar .center{flex:0 0 62px}
+  #tabbar .scan{width:50px;height:50px;border-radius:50%;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;margin-top:-22px;box-shadow:0 8px 18px rgba(14,94,84,.35)}
+
+  /* ---------- Modal & toast ---------- */
+  #modalRoot{position:fixed;inset:0;z-index:40}
+  .overlay{position:absolute;inset:0;background:rgba(20,52,47,.42)}
+  .sheet{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:410px;background:var(--bg);border-radius:24px 24px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.2)}
+  .sheet h3{font-size:17px;font-weight:800;margin-bottom:12px}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-size:13px;font-weight:700;padding:11px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:all .25s;z-index:60;max-width:90%;text-align:center}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .qr{width:150px;height:150px;margin:8px auto 12px;border-radius:14px;background:#fff;padding:12px;display:grid;grid-template-columns:repeat(9,1fr);gap:3px}
+  .qr i{background:var(--teal);border-radius:2px}
+  .qr i.off{background:transparent}
+
+  /* ---------- Admin dashboard ---------- */
+  #adminStage{max-width:980px;margin:0 auto}
+  .adm-top{background:var(--card);border-radius:20px;box-shadow:var(--shadow-soft);padding:20px 22px;margin-bottom:16px}
+  .adm-top h1{font-size:21px;font-weight:900}
+  .adm-top .warn{margin-top:10px;background:var(--amber-soft);border:1px solid #ecd9a8;color:#6d4c12;font-size:12.5px;font-weight:700;padding:10px 13px;border-radius:12px;line-height:1.5}
+  .adm-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+  .adm-stats .st{background:var(--card);border-radius:16px;padding:15px 16px;box-shadow:var(--shadow-soft)}
+  .adm-stats .sl{font-size:12px;font-weight:800;color:var(--muted)}
+  .adm-stats .sv{font-size:22px;font-weight:900;margin-top:5px}
+  .adm-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .btn-ghost{background:var(--card);border:1px solid var(--line);font-weight:800;font-size:13px;padding:10px 16px;border-radius:12px}
+  .btn-danger{background:var(--coral-soft);color:var(--coral);font-weight:800;font-size:13px;padding:10px 16px;border-radius:12px}
+  .adm-table{background:var(--card);border-radius:18px;box-shadow:var(--shadow-soft);overflow:hidden}
+  .arow{padding:14px 18px;border-bottom:1px solid var(--line)}
+  .arow:last-child{border-bottom:none}
+  .arow-main{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .arow-main .who{flex:1;min-width:170px}
+  .arow-main .wn{font-weight:800;font-size:15px}
+  .arow-main .wh{font-size:12.5px;color:var(--muted);font-weight:600}
+  .arow-main .wb{font-size:16px;font-weight:900;min-width:120px;text-align:right}
+  .arow-main .acts{display:flex;gap:8px;flex-wrap:wrap}
+  .mini{font-size:12px;font-weight:800;padding:7px 12px;border-radius:10px;background:var(--teal-soft);color:var(--teal)}
+  .mini.alt{background:var(--coral-soft);color:var(--coral)}
+  .mini.neutral{background:#ece5d8;color:var(--muted)}
+  .arow-body{margin-top:12px;background:var(--bg);border-radius:12px;padding:12px 14px}
+  .adj{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .adj input{width:150px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+  .log{list-style:none}
+  .log li{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:5px 0;border-top:1px dashed var(--line)}
+  .log li:first-child{border-top:none}
+  .log .lt{color:var(--muted);font-weight:600}
+  .back-home{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:13px;color:var(--teal);margin-bottom:14px;cursor:pointer}
+
+  @media (max-width:430px){
+    body{padding:0;background:var(--bg)}
+    #phoneWrap{border-radius:0;box-shadow:none}
+    .adm-stats{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== APP (phone column) ===================== -->
+<div id="phoneWrap">
+  <div id="demoNotice"><span class="dot"></span><span>DEMO MOCK APP · FAKE MONEY ONLY — fictional balances, no bank link, no real payments</span></div>
+  <div id="view"></div>
+  <nav id="tabbar" class="hidden">
+    <button class="tb" data-route="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg><span class="tl">Home</span></button>
+    <button class="tb" data-route="activity"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16l-2.5-1.6L14 20l-2-1.4L10 20l-2.5-1.6L5 20z"/><path d="M8.5 9h7M8.5 13h7"/></svg><span class="tl">Activity</span></button>
+    <button class="center" data-action="open-scan"><span class="scan"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg></span></button>
+    <button class="tb" data-route="bills"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2.5-1.5L13 21l-2.5-1.5L8 21l-2-1.5z"/><path d="M9 8h6M9 12h6"/></svg><span class="tl">Bills</span></button>
+    <button class="tb" data-route="profile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-3.4 3.8-5.2 7.5-5.2s6.7 1.8 7.5 5.2"/></svg><span class="tl">Profile</span></button>
+  </nav>
+</div>
+
+<!-- ===================== ADMIN (full width) ===================== -->
+<div id="adminStage" class="hidden"></div>
+
+<div id="modalRoot" class="hidden"></div>
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   LUMO DEMO WALLET — single-file mock app
+   All accounts, balances and transactions are fictional
+   numbers kept only in this browser (localStorage).
+   Nothing here connects to a bank or moves real money.
+   ========================================================= */
+(function(){
+  'use strict';
+  var STORE_KEY = 'lumo_demo_wallet_v1';
+
+  /* ---------- icons ---------- */
+  var I = {
+    eye:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>',
+    eyeOff:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16"/><path d="M9.9 5.7A10.8 10.8 0 0 1 12 5.5c6.5 0 10 6.5 10 6.5a17.4 17.4 0 0 1-3.2 3.9M6.2 7.4A17.2 17.2 0 0 0 2 12s3.5 6.5 10 6.5c1.4 0 2.7-.3 3.8-.8"/><path d="M9.9 9.9a2.8 2.8 0 0 0 4 4"/></svg>',
+    send:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h11l-3.5-3.5M20 16H9l3.5 3.5"/></svg>',
+    scan:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg>',
+    topup:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg>',
+    bills:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2.5-1.6L13 21l-2.5-1.6L8 21l-2-1.5z"/><path d="M9 8h6M9 12h6"/></svg>',
+    save:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="13" rx="7" ry="5.5"/><path d="M5.5 12.5 3.5 11l1-2.5M18.5 12.5l2-1.5-1-2.5M12 7.5V5.5"/><path d="M9.5 13.5h5"/></svg>',
+    shield:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 2.8v5.4c0 4.6-3 8.4-7 9.8-4-1.4-7-5.2-7-9.8V5.8z"/><path d="M9 11.8l2.2 2.2 4-4.2"/></svg>',
+    gift:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="4"/><path d="M5 13v7h14v-7M12 9v11M12 9S9.5 9.5 8.5 8 8 4.8 10 5c1.4.2 2 2.2 2 4zm0 0s2.5.5 3.5-1S16 4.8 14 5c-1.4.2-2 2.2-2 4z"/></svg>',
+    grid:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5.5" cy="5.5" r="1.6"/><circle cx="12" cy="5.5" r="1.6"/><circle cx="18.5" cy="5.5" r="1.6"/><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/><circle cx="5.5" cy="18.5" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/><circle cx="18.5" cy="18.5" r="1.6"/></svg>',
+    bell:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>',
+    back:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+    up:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>',
+    down:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7L7 17M15 17H7V9"/></svg>',
+    bolt:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg>',
+    phone:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18.5h2"/></svg>',
+    tv:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M8 3.5l4 3 4-3"/></svg>',
+    wifi:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2.5 9.5a14 14 0 0 1 19 0M5.5 13a9.5 9.5 0 0 1 13 0M8.5 16.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></svg>',
+    close:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    check:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+  };
+
+  /* ---------- seed data ---------- */
+  function iso(daysAgo, h, m){
+    var d = new Date(); d.setDate(d.getDate() - daysAgo); d.setHours(h, m, 0, 0); return d.toISOString();
+  }
+  function seed(){
+    return {
+      currentUserId:'u1',
+      users:[
+        {id:'u1', name:'Amara O.', handle:'0801 234 5678', tint:'var(--teal)', balance:128450.75, txns:[
+          {dir:'in',  title:'Money received',   meta:'From Chidi N. · Today 09:12', amount:15000,  ts:iso(0,9,12)},
+          {dir:'out', title:'Airtime top-up',  meta:'MTN · Today 08:14',           amount:2000,   ts:iso(0,8,14)},
+          {dir:'out', title:'Market purchase',  meta:'FreshMart · Yesterday 19:02', amount:6450,   ts:iso(1,19,2)},
+          {dir:'out', title:'Electricity bill', meta:'EKEDC · 27 Nov',             amount:8120,   ts:iso(2,12,40)},
+          {dir:'in',  title:'Cash back reward', meta:'Lumo Rewards · 26 Nov',       amount:420.50, ts:iso(3,18,5)}
+        ]},
+        {id:'u2', name:'Chidi N.', handle:'0802 345 6789', tint:'var(--coral)', balance:64200.00, txns:[
+          {dir:'in',  title:'Money received', meta:'From Amara O. · Yesterday 16:20', amount:9500, ts:iso(1,16,20)},
+          {dir:'out', title:'Cable TV',        meta:'DStv · 25 Nov',                 amount:12500, ts:iso(4,10,5)}
+        ]},
+        {id:'u3', name:'Funke A.', handle:'0803 456 7890', tint:'var(--amber)', balance:15230.50, txns:[
+          {dir:'out', title:'Internet bundle', meta:'Spectranet · Today 07:45', amount:5500, ts:iso(0,7,45)},
+          {dir:'in',  title:'Salary credit',    meta:'Mock payroll · 28 Nov',     amount:85000, ts:iso(1,9,0)}
+        ]},
+        {id:'u4', name:'Tunde B.', handle:'0804 567 8901', tint:'var(--sky)', balance:230100.00, txns:[
+          {dir:'out', title:'Electricity bill', meta:'EKEDC · 26 Nov', amount:12000, ts:iso(3,13,15)},
+          {dir:'in',  title:'Money received',    meta:'From Funke A. · 25 Nov', amount:6200, ts:iso(4,11,30)}
+        ]},
+        {id:'u5', name:'Zainab M.', handle:'0805 678 9012', tint:'var(--violet)', balance:8875.20, txns:[
+          {dir:'out', title:'Airtime top-up', meta:'MTN · Today 12:05', amount:1500, ts:iso(0,12,5)},
+          {dir:'out', title:'Market purchase', meta:'ShopRite · 24 Nov', amount:4300, ts:iso(5,17,40)}
+        ]}
+      ]
+    };
+  }
+
+  /* ---------- persistence ---------- */
+  var DB;
+  function load(){
+    try{
+      var raw = localStorage.getItem(STORE_KEY);
+      if(raw){ DB = JSON.parse(raw); return; }
+    }catch(e){}
+    DB = seed(); save();
+  }
+  function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(DB)); }catch(e){} }
+  function resetSeed(){ localStorage.removeItem(STORE_KEY); DB = seed(); save(); }
+
+  /* ---------- helpers ---------- */
+  function $(s, r){ return (r||document).querySelector(s); }
+  function fmt(n){ return '₦ ' + Number(n).toLocaleString('en-NG',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function user(id){ for(var i=0;i<DB.users.length;i++){ if(DB.users[i].id===id) return DB.users[i]; } return DB.users[0]; }
+  function me(){ return user(DB.currentUserId); }
+  function nowLabel(){ var d=new Date(); return 'Today ' + d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); }
+  function addTxn(u, dir, title, meta, amount){
+    u.txns.unshift({dir:dir, title:title, meta:meta, amount:Math.round(amount*100)/100, ts:new Date().toISOString()});
+    save();
+  }
+  function toast(msg){
+    var t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('show'); }, 2300);
+  }
+
+  /* ---------- modal ---------- */
+  function openModal(html){
+    var root = $('#modalRoot'); root.innerHTML = '<div class="overlay" data-action="close-modal"></div><div class="sheet">'+html+'</div>';
+    root.classList.remove('hidden');
+  }
+  function closeModal(){ $('#modalRoot').classList.add('hidden'); $('#modalRoot').innerHTML=''; }
+
+  /* ---------- view: home ---------- */
+  var hideBalance = false;
+  function txnRow(t){
+    var iconBg = t.dir==='in' ? 'var(--mint-soft)' : 'var(--sky-soft)';
+    var iconColor = t.dir==='in' ? 'var(--mint)' : 'var(--sky)';
+    var icon = t.dir==='in' ? I.down : I.up;
+    return '<div class="txn"><div class="ticon" style="background:'+iconBg+';color:'+iconColor+'">'+icon+'</div>'+
+      '<div class="tmain"><div class="ttitle">'+t.title+'</div><div class="tmeta">'+t.meta+'</div></div>'+
+      '<div class="tamt '+(t.dir==='in'?'in':'out')+'">'+(t.dir==='in'?'+':'−')+fmt(t.amount)+'</div></div>';
+  }
+  function viewHome(){
+    var u = me();
+    var shown = hideBalance ? '₦ ••••••' : fmt(u.balance);
+    var tiles1 = [
+      {a:'send',     icon:I.send,   cls:'t-sky',   lbl:'Send'},
+      {a:'open-scan',icon:I.scan,   cls:'t-coral', lbl:'Scan & Pay'},
+      {a:'open-topup',icon:I.topup, cls:'t-amber', lbl:'Top Up'},
+      {a:'route-bills',icon:I.bills,cls:'t-violet',lbl:'Bills'}
+    ];
+    var tiles2 = [
+      {a:'toast', msg:'Savings vault — demo only', icon:I.save,   cls:'t-mint',  lbl:'Save'},
+      {a:'toast', msg:'Insurance cover — demo only', icon:I.shield, cls:'t-coral', lbl:'Insure'},
+      {a:'toast', msg:'Rewards program — demo only', icon:I.gift,  cls:'t-amber', lbl:'Rewards'},
+      {a:'toast', msg:'All services — demo only', icon:I.grid,   cls:'t-cream', lbl:'More'}
+    ];
+    function tile(t){
+      return '<button class="tile" data-action="'+t.a+'" data-msg="'+(t.msg||'')+'">'+
+        '<span class="ico '+t.cls+'">'+t.icon+'</span><span class="lbl">'+t.lbl+'</span></button>';
+    }
+    var recent = u.txns.slice(0,3).map(txnRow).join('');
+    return ''+
+    '<div class="hdr">'+
+      '<div class="avatar" style="background:'+u.tint+'">'+u.name.charAt(0)+'</div>'+
+      '<div class="hdr-txt"><div class="hi">Good morning, '+u.name.split(' ')[0]+'</div><div class="sub">Sunday, 29 November · Demo account</div></div>'+
+      '<button class="iconbtn" data-action="toast" data-msg="Notifications — demo only">'+I.bell+'<span class="ndot"></span></button>'+
+    '</div>'+
+    '<div class="seg"><button class="on">Wallet</button><button data-action="toast" data-msg="Savings tab — demo only">Savings</button><button data-action="toast" data-msg="Insights tab — demo only">Insights</button></div>'+
+    '<div class="bal">'+
+      '<div class="bal-top"><span class="bal-label">Available balance · Demo</span>'+
+      '<button class="bal-eye" data-action="toggle-eye">'+(hideBalance?I.eyeOff:I.eye)+'</button></div>'+
+      '<div class="bal-amt">'+shown+'</div>'+
+      '<div class="bal-sub">Fictional demo money — not spendable anywhere</div>'+
+      '<div class="bal-actions"><button class="pill" data-action="open-topup">+ Top Up mock balance</button>'+
+      '<button class="bal-link" data-action="toast" data-msg="Mock bank link — demo only">Add from a mock bank</button></div>'+
+    '</div>'+
+    '<div class="grid">'+tiles1.map(tile).join('')+'</div>'+
+    '<div class="grid">'+tiles2.map(tile).join('')+'</div>'+
+    '<div class="promo">'+
+      '<div class="ptxt"><div class="ptag">Offer for you · demo</div>'+
+      '<div class="ptitle">Earn mock cashback on bills payments</div>'+
+      '<div class="pdesc">Up to 5% back in fictional demo coins</div></div>'+
+      '<button class="pbadge" data-action="toast" data-msg="Promo — demo only">%</button>'+
+      '<button class="pcta" data-action="route-bills">Activate</button>'+
+    '</div>'+
+    '<div class="sec-h"><h3>Recent activity</h3><a data-action="route-activity">See all</a></div>'+
+    recent;
+  }
+
+  /* ---------- view: send ---------- */
+  var sendSel = null;
+  function viewSend(){
+    var opts = DB.users.filter(function(x){return x.id!==DB.currentUserId;}).map(function(x){
+      return '<button class="contact '+(sendSel===x.id?'sel':'')+'" data-action="pick-contact" data-id="'+x.id+'">'+
+        '<div class="avatar" style="background:'+x.tint+';width:38px;height:38px;font-size:14px">'+x.name.charAt(0)+'</div>'+
+        '<div class="meta"><div class="nm">'+x.name+'</div><div class="hd">'+x.handle+'</div></div>'+
+        '<div class="bal-mini">'+fmt(x.balance)+'</div></button>';
+    }).join('');
+    return ''+
+    '<div class="sub-h"><button class="back" data-action="route-home">'+I.back+'</button><h2>Send money</h2></div>'+
+    '<div class="sec-h"><h3 style="font-size:13px">Choose a demo contact</h3></div>'+opts+
+    '<div class="field"><label>Amount (fake money)</label><input id="sendAmt" type="number" inputmode="decimal" min="0" placeholder="0.00"></div>'+
+    '<div class="field"><label>Note (optional)</label><input id="sendNote" type="text" placeholder="e.g. Lunch share"></div>'+
+    '<button class="primary" data-action="do-send">Send mock money</button>'+
+    '<p style="font-size:11.5px;color:var(--muted);font-weight:600;margin-top:10px;text-align:center">This only moves numbers in this demo. No real funds are sent.</p>';
+  }
+
+  /* ---------- view: bills ---------- */
+  var billSel = null;
+  var BILLERS = [
+    {id:'b1', name:'EKEDC Electricity', cat:'Utilities · prepaid meter', icon:I.bolt, cls:'t-amber'},
+    {id:'b2', name:'MTN Airtime', cat:'Mobile · phone credit', icon:I.phone, cls:'t-mint'},
+    {id:'b3', name:'DStv Cable', cat:'Entertainment · monthly plan', icon:I.tv, cls:'t-violet'},
+    {id:'b4', name:'Spectranet Internet', cat:'Internet · data bundle', icon:I.wifi, cls:'t-sky'}
+  ];
+  function viewBills(){
+    var rows = BILLERS.map(function(b){
+      return '<button class="bill '+(billSel===b.id?'sel':'')+'" data-action="pick-biller" data-id="'+b.id+'" style="'+(billSel===b.id?'border:2px solid var(--teal)':'')+'">'+
+        '<div class="bic '+b.cls+'">'+b.icon+'</div>'+
+        '<div class="meta" style="flex:1"><div class="bnm">'+b.name+'</div><div class="bcat">'+b.cat+'</div></div></button>';
+    }).join('');
+    return ''+
+    '<div class="sub-h"><button class="back" data-action="route-home">'+I.back+'</button><h2>Pay bills</h2></div>'+
+    '<div class="sec-h"><h3 style="font-size:13px">Select a biller (demo)</h3></div>'+rows+
+    '<div class="field"><label>Amount (fake money)</label><input id="billAmt" type="number" inputmode="decimal" min="0" placeholder="0.00">'+
+      '<div class="chips"><button data-action="chip" data-target="billAmt" data-v="500">₦500</button>'+
+      '<button data-action="chip" data-target="billAmt" data-v="1000">₦1,000</button>'+
+      '<button data-action="chip" data-target="billAmt" data-v="2000">₦2,000</button>'+
+      '<button data-action="chip" data-target="billAmt" data-v="5000">₦5,000</button></div></div>'+
+    '<button class="primary" data-action="do-pay">Pay mock bill</button>'+
+    '<p style="font-size:11.5px;color:var(--muted);font-weight:600;margin-top:10px;text-align:center">Biller names are illustrative; no real bill payment occurs.</p>';
+  }
+
+  /* ---------- view: activity ---------- */
+  function viewActivity(){
+    var u = me();
+    var tin = u.txns.filter(function(t){return t.dir==='in';}).reduce(function(a,t){return a+t.amount;},0);
+    var tout = u.txns.filter(function(t){return t.dir==='out';}).reduce(function(a,t){return a+t.amount;},0);
+    return ''+
+    '<div class="sub-h"><button class="back" data-action="route-home">'+I.back+'</button><h2>Activity</h2></div>'+
+    '<div class="summary">'+
+      '<div class="scard"><div class="sl">Money in</div><div class="sv" style="color:var(--mint)">+'+fmt(tin)+'</div></div>'+
+      '<div class="scard"><div class="sl">Money out</div><div class="sv">−'+fmt(tout)+'</div></div>'+
+    '</div>'+
+    u.txns.map(txnRow).join('');
+  }
+
+  /* ---------- view: profile ---------- */
+  function viewProfile(){
+    var u = me();
+    return ''+
+    '<div class="sub-h"><button class="back" data-action="route-home">'+I.back+'</button><h2>Profile</h2></div>'+
+    '<div class="card" style="padding:18px;margin-bottom:14px;display:flex;gap:14px;align-items:center">'+
+      '<div class="avatar" style="background:'+u.tint+';width:56px;height:56px;font-size:20px">'+u.name.charAt(0)+'</div>'+
+      '<div><div style="font-weight:800;font-size:17px">'+u.name+'</div><div style="font-size:12.5px;color:var(--muted);font-weight:600">'+u.handle+'</div></div></div>'+
+    '<div class="card" style="padding:16px 18px">'+
+      '<div style="font-weight:800;font-size:14px;margin-bottom:8px">About this demo build</div>'+
+      '<ul style="list-style:none;font-size:13px;color:var(--muted);font-weight:600;line-height:1.9">'+
+      '<li>· Every balance and transaction is fictional local data.</li>'+
+      '<li>· No bank, mobile-money operator or payment network is connected.</li>'+
+      '<li>· Numbers live in this browser only and reset from the admin screen.</li>'+
+      '<li>· Built for UI/flow practice and portfolio demos, not for financial use.</li></ul></div>';
+  }
+
+  /* ---------- modals ---------- */
+  function openTopUp(){
+    openModal('<h3>Top up mock balance</h3>'+
+      '<div class="field"><label>Amount to add (fake money)</label><input id="topAmt" type="number" inputmode="decimal" min="0" placeholder="0.00">'+
+      '<div class="chips"><button data-action="chip" data-target="topAmt" data-v="1000">₦1,000</button>'+
+      '<button data-action="chip" data-target="topAmt" data-v="5000">₦5,000</button>'+
+      '<button data-action="chip" data-target="topAmt" data-v="10000">₦10,000</button></div></div>'+
+      '<button class="primary" data-action="do-topup">Add to mock balance</button>'+
+      '<button class="btn-ghost" style="width:100%;margin-top:10px" data-action="close-modal">Cancel</button>');
+  }
+  function openScan(){
+    var cells='';
+    for(var i=0;i<81;i++){ var on = ((i*7 + Math.floor(i/9)*3) % 5) < 2; cells += '<i class="'+(on?'':'off')+'"></i>'; }
+    openModal('<h3>Scan &amp; Pay (demo)</h3>'+
+      '<div class="qr">'+cells+'</div>'+
+      '<p style="font-size:12.5px;color:var(--muted);font-weight:600;text-align:center;margin-bottom:12px">Decorative placeholder code — not scannable and not a real payment QR.</p>'+
+      '<button class="primary" data-action="close-modal">Close</button>');
+  }
+
+  /* ---------- router ---------- */
+  var ROUTES = {home:viewHome, send:viewSend, bills:viewBills, activity:viewActivity, profile:viewProfile};
+  function render(){
+    var h = (location.hash||'#/home').replace('#/','');
+    var phone = $('#phoneWrap'), admin = $('#adminStage');
+    if(h === 'admin'){
+      phone.classList.add('hidden'); admin.classList.remove('hidden');
+      renderAdmin(); return;
+    }
+    admin.classList.add('hidden'); phone.classList.remove('hidden');
+    var view = ROUTES[h] || viewHome;
+    $('#view').innerHTML = view();
+    $('#tabbar').classList.remove('hidden');
+    document.querySelectorAll('#tabbar .tb').forEach(function(b){
+      b.classList.toggle('on', b.getAttribute('data-route') === h || (h==='home' && b.getAttribute('data-route')==='home'));
+    });
+    window.scrollTo(0,0);
+  }
+
+  /* ---------- admin dashboard ---------- */
+  var expandedId = null;
+  function renderAdmin(){
+    var totalBal = DB.users.reduce(function(a,u){return a+u.balance;},0);
+    var totalTx = DB.users.reduce(function(a,u){return a+u.txns.length;},0);
+    var rows = DB.users.map(function(u){
+      var log = u.txns.slice(0,6).map(function(t){
+        return '<li><span class="lt">'+t.title+' · '+t.meta+'</span><span style="font-weight:700;color:'+(t.dir==='in'?'var(--mint)':'var(--ink)')+'">'+(t.dir==='in'?'+':'−')+fmt(t.amount)+'</span></li>';
+      }).join('');
+      return '<div class="arow">'+
+        '<div class="arow-main">'+
+          '<div class="avatar" style="background:'+u.tint+';width:42px;height:42px">'+u.name.charAt(0)+'</div>'+
+          '<div class="who"><div class="wn">'+u.name+'</div><div class="wh">'+u.handle+(u.id===DB.currentUserId?' · current demo user':'')+'</div></div>'+
+          '<div class="wb">'+fmt(u.balance)+'</div>'+
+          '<div class="acts">'+
+            '<button class="mini neutral" data-action="adm-log" data-id="'+u.id+'">'+(expandedId===u.id?'Close':'Manage & activity')+'</button>'+
+          '</div>'+
+        '</div>'+
+        (expandedId===u.id ? '<div class="arow-body">'+
+          '<div class="adj"><input type="number" id="admAmt_'+u.id+'" min="0" step="0.01" placeholder="Amount / exact balance">'+
+          '<button class="mini" data-action="adm-set" data-id="'+u.id+'">Set exact</button>'+
+          '<button class="mini" data-action="adm-credit" data-id="'+u.id+'">Add</button>'+
+          '<button class="mini alt" data-action="adm-debit" data-id="'+u.id+'">Subtract</button></div>'+
+          '<ul class="log">'+(log||'<li><span class="lt">No demo transactions yet</span><span>—</span></li>')+'</ul>'+
+        '</div>' : '')+
+      '</div>';
+    }).join('');
+
+    $('#adminStage').innerHTML =
+      '<button class="back-home" data-action="route-home">'+I.back+' Back to wallet screen</button>'+
+      '<div class="adm-top">'+
+        '<h1>Demo admin console</h1>'+
+        '<div class="warn">DEMO ADMIN · LOCAL MOCK DATA ONLY. These accounts and balances are fictional numbers stored in this browser. No real money, no real customers, no bank integration — this screen exists to practice a wallet admin UI on sample data.</div>'+
+        '<div class="adm-stats">'+
+          '<div class="st"><div class="sl">Mock accounts</div><div class="sv">'+DB.users.length+'</div></div>'+
+          '<div class="st"><div class="sl">Total mock balance</div><div class="sv">'+fmt(totalBal)+'</div></div>'+
+          '<div class="st"><div class="sl">Demo transactions</div><div class="sv">'+totalTx+'</div></div>'+
+        '</div>'+
+        '<div class="adm-actions"><button class="btn-danger" data-action="adm-reset">Reset all demo data</button>'+
+        '<span style="font-size:12px;color:var(--muted);font-weight:600;align-self:center">Reset restores the original sample accounts and balances.</span></div>'+
+      '</div>'+
+      '<div class="adm-table">'+rows+'</div>';
+  }
+
+  /* ---------- admin operations ---------- */
+  function admAmount(id){ var el=$('#admAmt_'+id); return el ? parseFloat(el.value) : NaN; }
+  function admSet(id){
+    var v = admAmount(id); if(isNaN(v)||v<0){ toast('Enter a valid non-negative amount'); return; }
+    var u=user(id); var old=u.balance; u.balance=Math.round(v*100)/100;
+    addTxn(u,'out','Admin set balance (demo)','Manual adjustment · '+nowLabel() , Math.abs(u.balance-old));
+    save(); render(); toast(u.name+' balance set to '+fmt(u.balance));
+  }
+  function admCredit(id){
+    var v = admAmount(id); if(isNaN(v)||v<=0){ toast('Enter a positive amount to add'); return; }
+    var u=user(id); u.balance=Math.round((u.balance+v)*100)/100;
+    addTxn(u,'in','Admin credit (demo)','Manual adjustment · '+nowLabel(),v);
+    save(); render(); toast('Added '+fmt(v)+' to '+u.name);
+  }
+  function admDebit(id){
+    var v = admAmount(id); if(isNaN(v)||v<=0){ toast('Enter a positive amount to subtract'); return; }
+    var u=user(id); if(v>u.balance){ toast('Not enough mock balance (clamped to zero)'); v=u.balance; }
+    u.balance=Math.round((u.balance-v)*100)/100;
+    addTxn(u,'out','Admin debit (demo)','Manual adjustment · '+nowLabel(),v);
+    save(); render(); toast('Removed '+fmt(v)+' from '+u.name);
+  }
+
+  /* ---------- actions ---------- */
+  function doSend(){
+    if(!sendSel){ toast('Pick a demo contact first'); return; }
+    var amt = parseFloat($('#sendAmt').value);
+    if(isNaN(amt)||amt<=0){ toast('Enter an amount greater than zero'); return; }
+    var u=me(), r=user(sendSel);
+    if(amt>u.balance){ toast('Insufficient mock balance'); return; }
+    var note = ($('#sendNote').value||'').trim();
+    u.balance=Math.round((u.balance-amt)*100)/100;
+    r.balance=Math.round((r.balance+amt)*100)/100;
+    addTxn(u,'out','Sent to '+r.name, note||'Money transfer · '+nowLabel(), amt);
+    addTxn(r,'in','Money from '+u.name,'Received transfer · '+nowLabel(), amt);
+    sendSel=null; location.hash='#/home'; toast('Mock transfer sent to '+r.name);
+  }
+  function doPay(){
+    if(!billSel){ toast('Pick a biller first'); return; }
+    var b = BILLERS.filter(function(x){return x.id===billSel;})[0];
+    var amt = parseFloat($('#billAmt').value);
+    if(isNaN(amt)||amt<=0){ toast('Enter an amount greater than zero'); return; }
+    var u=me();
+    if(amt>u.balance){ toast('Insufficient mock balance'); return; }
+    u.balance=Math.round((u.balance-amt)*100)/100;
+    addTxn(u,'out','Paid '+b.name, 'Bills · '+nowLabel(), amt);
+    billSel=null; location.hash='#/home'; toast('Mock bill paid: '+b.name);
+  }
+  function doTopUp(){
+    var amt = parseFloat($('#topAmt').value);
+    if(isNaN(amt)||amt<=0){ toast('Enter an amount greater than zero'); return; }
+    var u=me(); u.balance=Math.round((u.balance+amt)*100)/100;
+    addTxn(u,'in','Mock top-up','Demo cash-in · manual entry · '+nowLabel(), amt);
+    closeModal(); render(); toast('Added '+fmt(amt)+' to demo balance');
+  }
+
+  /* ---------- global event delegation ---------- */
+  document.addEventListener('click', function(e){
+    var el = e.target.closest('[data-action]');
+    if(!el) return;
+    var a = el.getAttribute('data-action');
+    switch(a){
+      case 'route-home': location.hash='#/home'; break;
+      case 'route-activity': location.hash='#/activity'; break;
+      case 'route-bills': location.hash='#/bills'; break;
+      case 'route-profile': location.hash='#/profile'; break;
+      case 'toast': toast(el.getAttribute('data-msg')); break;
+      case 'toggle-eye': hideBalance=!hideBalance; render(); break;
+      case 'open-scan': openScan(); break;
+      case 'open-topup': openTopUp(); break;
+      case 'close-modal': closeModal(); break;
+      case 'chip': { var t=document.getElementById(el.getAttribute('data-target')); if(t) t.value=el.getAttribute('data-v'); break; }
+      case 'pick-contact': sendSel=el.getAttribute('data-id'); render(); break;
+      case 'pick-biller': billSel=el.getAttribute('data-id'); render(); break;
+      case 'do-send': doSend(); break;
+      case 'do-pay': doPay(); break;
+      case 'do-topup': doTopUp(); break;
+      case 'adm-set': admSet(el.getAttribute('data-id')); break;
+      case 'adm-credit': admCredit(el.getAttribute('data-id')); break;
+      case 'adm-debit': admDebit(el.getAttribute('data-id')); break;
+      case 'adm-log': expandedId = expandedId===el.getAttribute('data-id') ? null : el.getAttribute('data-id'); render(); break;
+      case 'adm-reset': resetSeed(); expandedId=null; render(); toast('Demo data reset to original sample'); break;
+    }
+  });
+  document.querySelectorAll('#tabbar .tb').forEach(function(b){
+    b.addEventListener('click', function(){ location.hash = '#/'+b.getAttribute('data-route'); });
+  });
+  window.addEventListener('hashchange', render);
+
+  /* ---------- boot ---------- */
+  load();
+  if(!location.hash) location.hash='#/home';
+  render();
+})();
+</script>
+</body>
+</html>

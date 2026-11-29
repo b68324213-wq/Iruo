@@ -1,0 +1,388 @@
+{
+  "entities": {
+    "Wallet": {
+      "title": "Wallet",
+      "description": "User wallet ledger storing live balance and KYC tier without PII.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Owner UID or 'demo' for demo peer wallets",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "walletTag": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "avatarColor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "balance": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["PHP"]
+        },
+        "kycTier": {
+          "type": "string",
+          "enum": ["Basic", "Verified", "Plus"]
+        },
+        "isDemoPeer": {
+          "type": "boolean"
+        },
+        "lastTxId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "displayName",
+        "walletTag",
+        "avatarColor",
+        "balance",
+        "currency",
+        "kycTier",
+        "isDemoPeer",
+        "lastTxId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private PII and MPIN hash isolated to the wallet owner and admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180
+        },
+        "mobileNumber": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "mpinHash": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "requireMpin": {
+          "type": "boolean"
+        },
+        "requireBiometric": {
+          "type": "boolean"
+        },
+        "biometricThreshold": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "mobileNumber",
+        "mpinHash",
+        "requireMpin",
+        "updatedAt"
+      ]
+    },
+    "DirectoryProfile": {
+      "title": "DirectoryProfile",
+      "description": "Public non-PII recipient directory entry for peer-to-peer transfers.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "walletTag": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "avatarColor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "isDiscoverable": {
+          "type": "boolean"
+        },
+        "isDemoPeer": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "walletTag",
+        "avatarColor",
+        "isDiscoverable",
+        "isDemoPeer",
+        "updatedAt"
+      ]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Immutable ledger record for P2P transfers, bill payments, cash-ins, and admin adjustments.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["p2p", "bill_payment", "cash_in", "admin_adjustment"]
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "senderTag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "recipientUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "recipientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "recipientTag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "participantUids": {
+          "type": "array"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "fee": {
+          "type": "number"
+        },
+        "cashbackAmount": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "billerId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "accountNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "channel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "referenceNo": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "senderUid",
+        "senderName",
+        "senderTag",
+        "recipientUid",
+        "recipientName",
+        "recipientTag",
+        "participantUids",
+        "amount",
+        "fee",
+        "cashbackAmount",
+        "note",
+        "category",
+        "billerId",
+        "accountNumber",
+        "channel",
+        "referenceNo",
+        "status",
+        "createdAt"
+      ]
+    },
+    "SavedBiller": {
+      "title": "SavedBiller",
+      "description": "User saved biller account for recurring bill payments.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "billerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "billerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "accountNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "billerId",
+        "billerName",
+        "category",
+        "accountNumber",
+        "nickname",
+        "createdAt"
+      ]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Explicit admin membership document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/wallets/{walletId}": {
+      "schema": { "$ref": "#/entities/Wallet" },
+      "description": "Primary wallet balance document per user or demo peer."
+    },
+    "/wallets/{walletId}/savedBillers/{billerId}": {
+      "schema": { "$ref": "#/entities/SavedBiller" },
+      "description": "Saved biller accounts owned by the parent wallet."
+    },
+    "/usersPrivate/{uid}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "PII and MPIN settings strictly isolated to owner or admin."
+    },
+    "/directory/{uid}": {
+      "schema": { "$ref": "#/entities/DirectoryProfile" },
+      "description": "Public non-PII recipient directory for P2P transfers."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "Immutable atomic transaction ledger."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Admin role registry."
+    }
+  }
+}

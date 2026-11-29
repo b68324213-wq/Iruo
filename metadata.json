@@ -1,0 +1,6 @@
+{
+  "name": "GCash Wallet",
+  "description": "Real-time digital wallet with live balance tracking, secure peer-to-peer transfers, and integrated bill payments.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

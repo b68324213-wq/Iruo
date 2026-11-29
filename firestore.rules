@@ -1,0 +1,341 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Primitives ----------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'bir.bsp.gov.ph@gmail.com'
+      );
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidWallet(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'displayName', 'walletTag', 'avatarColor',
+          'balance', 'currency', 'kycTier', 'isDemoPeer',
+          'lastTxId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid', 'displayName', 'walletTag', 'avatarColor',
+          'balance', 'currency', 'kycTier', 'isDemoPeer',
+          'lastTxId', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerUid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.walletTag is string && data.walletTag.size() >= 2 && data.walletTag.size() <= 40 &&
+        data.avatarColor is string && data.avatarColor.size() >= 1 && data.avatarColor.size() <= 32 &&
+        (data.balance is int || data.balance is float) && data.balance >= 0 && data.balance <= 100000000 &&
+        data.currency is string && data.currency == 'PHP' &&
+        data.kycTier is string && data.kycTier in ['Basic', 'Verified', 'Plus'] &&
+        data.isDemoPeer is bool &&
+        data.lastTxId is string && data.lastTxId.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'mobileNumber', 'mpinHash', 'requireMpin', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'mobileNumber', 'mpinHash', 'requireMpin', 'requireBiometric', 'biometricThreshold', 'updatedAt']) &&
+        isValidId(data.uid) && data.uid == uid &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 180 &&
+        data.mobileNumber is string && data.mobileNumber.size() <= 24 &&
+        data.mpinHash is string && data.mpinHash.size() <= 128 &&
+        data.requireMpin is bool &&
+        (!('requireBiometric' in data) || data.requireBiometric is bool) &&
+        (!('biometricThreshold' in data) || ((data.biometricThreshold is int || data.biometricThreshold is float) && data.biometricThreshold >= 0 && data.biometricThreshold <= 500000)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDirectory(data, uid) {
+      return data.keys().hasAll(['uid', 'displayName', 'walletTag', 'avatarColor', 'isDiscoverable', 'isDemoPeer', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'walletTag', 'avatarColor', 'isDiscoverable', 'isDemoPeer', 'updatedAt']) &&
+        isValidId(data.uid) && data.uid == uid &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.walletTag is string && data.walletTag.size() >= 2 && data.walletTag.size() <= 40 &&
+        data.avatarColor is string && data.avatarColor.size() >= 1 && data.avatarColor.size() <= 32 &&
+        data.isDiscoverable is bool &&
+        data.isDemoPeer is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data, txId) {
+      return data.keys().hasAll([
+          'id', 'type', 'senderUid', 'senderName', 'senderTag',
+          'recipientUid', 'recipientName', 'recipientTag', 'participantUids',
+          'amount', 'fee', 'cashbackAmount', 'note', 'category',
+          'billerId', 'accountNumber', 'channel', 'referenceNo', 'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'type', 'senderUid', 'senderName', 'senderTag',
+          'recipientUid', 'recipientName', 'recipientTag', 'participantUids',
+          'amount', 'fee', 'cashbackAmount', 'note', 'category',
+          'billerId', 'accountNumber', 'channel', 'referenceNo', 'status', 'createdAt'
+        ]) &&
+        isValidId(data.id) && data.id == txId &&
+        data.type is string && data.type in ['p2p', 'bill_payment', 'cash_in', 'admin_adjustment'] &&
+        isValidId(data.senderUid) &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
+        data.senderTag is string && data.senderTag.size() >= 1 && data.senderTag.size() <= 40 &&
+        data.recipientUid is string && data.recipientUid.size() >= 1 && data.recipientUid.size() <= 128 &&
+        data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 80 &&
+        data.recipientTag is string && data.recipientTag.size() >= 1 && data.recipientTag.size() <= 60 &&
+        data.participantUids is list && data.participantUids.size() >= 1 && data.participantUids.size() <= 2 &&
+        data.participantUids[0] is string &&
+        (data.participantUids.size() == 1 || data.participantUids[1] is string) &&
+        (data.amount is int || data.amount is float) && data.amount > 0 && data.amount <= 500000 &&
+        (data.fee is int || data.fee is float) && data.fee >= 0 && data.fee <= 1000 &&
+        (data.cashbackAmount is int || data.cashbackAmount is float) && data.cashbackAmount >= 0 && data.cashbackAmount <= 50 &&
+        data.cashbackAmount <= (data.amount * 0.05 + 0.01) &&
+        data.note is string && data.note.size() <= 140 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+        data.billerId is string && data.billerId.size() <= 40 &&
+        data.accountNumber is string && data.accountNumber.size() <= 40 &&
+        data.channel is string && data.channel.size() <= 60 &&
+        data.referenceNo is string && data.referenceNo.size() >= 4 && data.referenceNo.size() <= 32 &&
+        data.status is string && data.status == 'completed' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSavedBiller(data, billerDocId) {
+      return data.keys().hasAll(['id', 'ownerUid', 'billerId', 'billerName', 'category', 'accountNumber', 'nickname', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'ownerUid', 'billerId', 'billerName', 'category', 'accountNumber', 'nickname', 'createdAt']) &&
+        isValidId(data.id) && data.id == billerDocId &&
+        isValidId(data.ownerUid) &&
+        data.billerId is string && data.billerId.size() >= 1 && data.billerId.size() <= 40 &&
+        data.billerName is string && data.billerName.size() >= 1 && data.billerName.size() <= 80 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+        data.accountNumber is string && data.accountNumber.size() >= 4 && data.accountNumber.size() <= 40 &&
+        data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 50 &&
+        data.createdAt is timestamp;
+    }
+
+    // ---------- Collection: wallets ----------
+    match /wallets/{walletId} {
+      allow get: if isValidId(walletId) && (isOwner(walletId) || isAdmin());
+      allow list: if isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid);
+
+      allow create: if isValidId(walletId) && isVerifiedUser() && isValidWallet(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            walletId == request.auth.uid &&
+            incoming().ownerUid == request.auth.uid &&
+            incoming().isDemoPeer == false &&
+            incoming().kycTier == 'Verified' &&
+            incoming().balance == 12500 &&
+            incoming().lastTxId == 'init'
+          ) ||
+          (
+            walletId in ['demo_maria', 'demo_juan', 'demo_carlo', 'demo_sofia'] &&
+            incoming().ownerUid == 'demo' &&
+            incoming().isDemoPeer == true &&
+            incoming().kycTier == 'Verified' &&
+            incoming().balance >= 1000 && incoming().balance <= 30000 &&
+            incoming().lastTxId == 'seed'
+          )
+        );
+
+      allow update: if isValidId(walletId) && isVerifiedUser() && isValidWallet(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().currency == existing().currency &&
+        incoming().isDemoPeer == existing().isDemoPeer &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          // Action: Profile fields update
+          (
+            walletId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'walletTag', 'avatarColor', 'updatedAt'])
+          ) ||
+          // Action: Cash-In top up
+          (
+            walletId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'lastTxId', 'updatedAt']) &&
+            isValidId(incoming().lastTxId) &&
+            incoming().balance > existing().balance &&
+            getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.type == 'cash_in' &&
+            getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.senderUid == request.auth.uid &&
+            getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.recipientUid == request.auth.uid &&
+            (incoming().balance - existing().balance) <= (getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.amount + 0.01) &&
+            (incoming().balance - existing().balance) >= (getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.amount - 0.01)
+          ) ||
+          // Action: Bill payment debit
+          (
+            walletId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'lastTxId', 'updatedAt']) &&
+            isValidId(incoming().lastTxId) &&
+            incoming().balance < existing().balance &&
+            getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.type == 'bill_payment' &&
+            getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.senderUid == request.auth.uid &&
+            (existing().balance - incoming().balance) <= (
+              getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.amount -
+              getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.cashbackAmount + 0.01
+            ) &&
+            (existing().balance - incoming().balance) >= (
+              getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.amount -
+              getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.cashbackAmount - 0.01
+            )
+          ) ||
+          // Action: P2P sender debit
+          (
+            walletId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'lastTxId', 'updatedAt']) &&
+            isValidId(incoming().lastTxId) &&
+            incoming().balance < existing().balance &&
+            getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.type == 'p2p' &&
+            getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.senderUid == request.auth.uid &&
+            getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.recipientUid != request.auth.uid &&
+            (existing().balance - incoming().balance) <= (getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.amount + 0.01) &&
+            (existing().balance - incoming().balance) >= (getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.amount - 0.01)
+          ) ||
+          // Action: P2P recipient credit
+          (
+            walletId != request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'lastTxId', 'updatedAt']) &&
+            isValidId(incoming().lastTxId) &&
+            incoming().balance > existing().balance &&
+            getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.type == 'p2p' &&
+            getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.senderUid == request.auth.uid &&
+            getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.recipientUid == walletId &&
+            (incoming().balance - existing().balance) <= (getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.amount + 0.01) &&
+            (incoming().balance - existing().balance) >= (getAfter(/databases/$(database)/documents/transactions/$(incoming().lastTxId)).data.amount - 0.01)
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(walletId);
+
+      // ---------- Subcollection: savedBillers (Master Gate) ----------
+      match /savedBillers/{billerDocId} {
+        allow get: if isValidId(walletId) && isValidId(billerDocId) && isVerifiedUser() && (
+          get(/databases/$(database)/documents/wallets/$(walletId)).data.ownerUid == request.auth.uid || isAdmin()
+        );
+        allow list: if isVerifiedUser() && (existing().ownerUid == request.auth.uid || isAdmin());
+        allow create: if isValidId(walletId) && isValidId(billerDocId) && isVerifiedUser() &&
+          isValidSavedBiller(incoming(), billerDocId) &&
+          incoming().ownerUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          get(/databases/$(database)/documents/wallets/$(walletId)).data.ownerUid == request.auth.uid;
+        allow update: if isValidId(walletId) && isValidId(billerDocId) && isVerifiedUser() &&
+          isValidSavedBiller(incoming(), billerDocId) &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().createdAt == existing().createdAt &&
+          get(/databases/$(database)/documents/wallets/$(walletId)).data.ownerUid == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'accountNumber']);
+        allow delete: if isValidId(walletId) && isValidId(billerDocId) && isVerifiedUser() && (
+          get(/databases/$(database)/documents/wallets/$(walletId)).data.ownerUid == request.auth.uid || isAdmin()
+        );
+      }
+    }
+
+    // ---------- Collection: usersPrivate (PII Isolation) ----------
+    match /usersPrivate/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && (isOwner(uid) || isAdmin()) &&
+        isValidUserPrivate(incoming(), uid) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(uid) && (isOwner(uid) || isAdmin()) &&
+        isValidUserPrivate(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'mobileNumber', 'mpinHash', 'requireMpin', 'requireBiometric', 'biometricThreshold', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // ---------- Collection: directory (Public Non-PII P2P Directory) ----------
+    match /directory/{uid} {
+      allow get: if isValidId(uid) && isVerifiedUser();
+      allow list: if isVerifiedUser() && (existing().isDiscoverable == true || isAdmin());
+      allow create: if isValidId(uid) && isVerifiedUser() && isValidDirectory(incoming(), uid) &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (uid == request.auth.uid && incoming().isDemoPeer == false) ||
+          (uid in ['demo_maria', 'demo_juan', 'demo_carlo', 'demo_sofia'] && incoming().isDemoPeer == true)
+        );
+      allow update: if isValidId(uid) && isVerifiedUser() && isValidDirectory(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().isDemoPeer == existing().isDemoPeer &&
+        incoming().updatedAt == request.time &&
+        (isOwner(uid) || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'walletTag', 'avatarColor', 'isDiscoverable', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // ---------- Collection: transactions (Immutable Ledger) ----------
+    match /transactions/{txId} {
+      allow get: if isValidId(txId) && isVerifiedUser() && (
+        request.auth.uid in existing().participantUids || isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        request.auth.uid in existing().participantUids || isAdmin()
+      );
+      allow create: if isValidId(txId) && isVerifiedUser() && isValidTransaction(incoming(), txId) &&
+        incoming().createdAt == request.time && (
+          isAdmin() ||
+          (
+            incoming().type == 'p2p' &&
+            incoming().senderUid == request.auth.uid &&
+            incoming().recipientUid != request.auth.uid &&
+            request.auth.uid in incoming().participantUids &&
+            incoming().recipientUid in incoming().participantUids &&
+            incoming().cashbackAmount == 0 &&
+            existsAfter(/databases/$(database)/documents/wallets/$(request.auth.uid)) &&
+            existsAfter(/databases/$(database)/documents/wallets/$(incoming().recipientUid))
+          ) ||
+          (
+            incoming().type == 'bill_payment' &&
+            incoming().senderUid == request.auth.uid &&
+            incoming().participantUids.size() == 1 &&
+            incoming().participantUids[0] == request.auth.uid
+          ) ||
+          (
+            incoming().type == 'cash_in' &&
+            incoming().senderUid == request.auth.uid &&
+            incoming().recipientUid == request.auth.uid &&
+            incoming().amount <= 50000 &&
+            incoming().cashbackAmount == 0 &&
+            incoming().participantUids.size() == 1 &&
+            incoming().participantUids[0] == request.auth.uid
+          )
+        );
+      allow update, delete: if false;
+    }
+
+    // ---------- Collection: admins ----------
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin() && isValidId(uid);
+    }
+  }
+}
